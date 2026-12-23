@@ -6,10 +6,10 @@
 
 # Changelog
 
-## Unreleased
+## 1.0.1 (2026-12-23): package updates
 
 - **Package updates.** Updated for published advisories: nothing TYKERF runs with has a known vulnerability, the Claude Desktop extension and the Claude plugin included. One remains in the tool that packs the extension (`@anthropic-ai/mcpb`, its own older `zod`), which has no fix yet and is used only to build it.
-- **The Claude plugin in the form Anthropic's directory asks for.** The plugin starts its server from a small script (`server/start.sh`) instead of calling `node` itself, and carries the part of Playwright it uses for screenshots as its own files (`server/playwright-core/`) instead of a `node_modules` folder; the skill's description is quoted. Nothing changes in what it does. The directory accepts a plugin with a local server only from a Verified organization: eonity.org's request is under review.
+- **The Claude plugin in the form Anthropic's directory asks for.** The plugin starts its server from a small script (`server/start.sh`) instead of calling `node` itself, and carries the part of Playwright it uses for screenshots as its own files (`server/playwright-core/`) instead of a `node_modules` folder; the skill's description is quoted. Nothing changes in what it does. The directory accepts a plugin with a local server only from a Verified organization.
 
 ## 1.0.0 (2026-11-24): TYKERF Community Edition
 
