@@ -1,0 +1,14 @@
+{
+  "name": "playwright-core",
+  "version": "1.64.0",
+  "description": "A high-level API to automate web browsers",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Microsoft Corporation"
+  },
+  "homepage": "https://playwright.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/microsoft/playwright.git"
+  }
+}
