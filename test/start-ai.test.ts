@@ -284,7 +284,8 @@ describe("Kaity's steps in the AI tab", () => {
     const check = page.locator('.chat .msg.check.open');
     await check.waitFor();
     expect(await check.locator('b').textContent()).toBe('Kaity left 1 thing unfinished');
-    expect(await check.locator('li').allTextContents()).toEqual(['main: the link "Read on" goes nowhere']);
+    // polled: the chat is drawn again as her run ends, and allTextContents doesn't wait
+    await expect.poll(() => check.locator('li').allTextContents(), { timeout: 5000 }).toEqual(['main: the link "Read on" goes nowhere']);
     await check.locator('[data-check="leave"]').click();
     await page.locator('.chat .msg.check.left b', { hasText: '1 thing left as it is' }).waitFor();
     expect(await page.locator('[data-check]').count()).toBe(0);
