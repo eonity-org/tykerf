@@ -1,5 +1,5 @@
 // Build the Claude plugin for Anthropic's directory: TYKERF's MCP server as one readable bundled file (shared with
-// the extension), the page library, the plugin manifest and MCP config, the script that starts the server, and the
+// the extension), the page library, the plugin manifest and MCP config, and the
 // part of Playwright that screenshots need. The README, the skills and the license come from plugin/ and the root.
 //
 //   npm run build:plugin               -> dist/plugin/ (the plugin folder, at its root) and dist/tykerf-plugin.zip
@@ -10,11 +10,11 @@
 // The server starts with no folder open (--lazy): Cowork can't ask for one on install, so Claude opens one with
 // open_folder, the default when the person names none. Plan and checks: docs/plans/claude-plugin.md.
 //
-// The directory's rules (for a Verified organization's plugin with a local MCP server): the command is a plain shell
-// script at a literal path under CLAUDE_PLUGIN_ROOT, using no variable but CLAUDE_PLUGIN_ROOT; no node_modules (the
-// code the plugin needs in its own files); every package.json a plain object of the fields it lists.
+// The directory's rules for a local MCP server: it starts by running a file of the plugin with plain arguments (`node
+// ${CLAUDE_PLUGIN_ROOT}/...`), not through a shell; no node_modules (the code the plugin needs in its own files);
+// every package.json a plain object of the fields it lists.
 
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { bundleServer } from './build-mcpb.js';
@@ -36,12 +36,6 @@ const REPO = 'https://github.com/eonity-org/tykerf';
  */
 const SHIPPED = (f: string) => !/^(bin|types|lib\/(vite|tools|entry|server\/electron))(\/|$)|^(cli\.js|README\.md|package\.json|lib\/xdg-open|lib\/webp_codec\..*)$|\.d\.ts$/.test(f);
 const PLAYWRIGHT = 'server/playwright-core';
-
-/** The script .mcp.json starts: plain sh, no variable but CLAUDE_PLUGIN_ROOT, which Claude Code and Cowork set. */
-const START = `#!/bin/sh
-# Starts TYKERF's MCP server with no folder open: Claude opens one with open_folder.
-exec node "$CLAUDE_PLUGIN_ROOT/server/index.js" --lazy
-`;
 
 const json = (file: string, value: unknown) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 
@@ -92,9 +86,7 @@ export async function buildPlugin(out = join(root, 'dist', 'plugin')): Promise<s
   });
   // no setting: Claude Code flags an empty one as not set, and Cowork never asks; the default folder is TYKERF_DIR
   // (the environment, or a .env where Claude Code starts), else ~/TYKERF, the same in both
-  json(join(out, '.mcp.json'), { mcpServers: { tykerf: { command: '${CLAUDE_PLUGIN_ROOT}/server/start.sh' } } });
-  writeFileSync(join(out, 'server', 'start.sh'), START);
-  chmodSync(join(out, 'server', 'start.sh'), 0o755);
+  json(join(out, '.mcp.json'), { mcpServers: { tykerf: { command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/server/index.js', '--lazy'] } } });
   // the server is an ES module; no dependencies and no lockfile, so nothing is installed: Playwright is shipped
   json(join(out, 'package.json'), { name: 'tykerf-plugin', version, private: true, license: 'Apache-2.0', type: 'module' });
   shipPlaywright(out);
@@ -109,7 +101,7 @@ export function packPlugin(dir: string, file = join(dirname(dir), 'tykerf-plugin
     .map((f) => f.split(sep).join('/'))
     .filter((f) => !/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/.test(f))
     .sort();
-  // a file that runs (server/start.sh) keeps its permission to run
+  // a file that runs keeps its permission to run
   writeFileSync(file, zip(paths.map((path) => ({ path, bytes: readFileSync(join(dir, path)), ...(statSync(join(dir, path)).mode & 0o111 ? { mode: 0o755 } : {}) }))));
   return file;
 }
