@@ -28,7 +28,7 @@ describe('the Claude plugin', async () => {
     // Cowork leaves out a server whose setting has no default
     // no setting to fill in (Claude Code flags an empty one, Cowork never asks): the default folder is TYKERF_DIR, else ~/TYKERF
     expect(manifest.userConfig).toBeUndefined();
-    // the directory's rule for a local server: a file of the plugin run with plain arguments, not through a shell
+    // started with node directly: no sh, which Windows doesn't have
     expect(read(out, '.mcp.json').mcpServers.tykerf).toEqual({ command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/server/index.js', '--lazy'] });
     const readme = readFileSync(join(out, 'README.md'), 'utf8');
     expect(readme.replace(/```[\s\S]*?```/g, '').split(/\s+/).length).toBeGreaterThan(40);
