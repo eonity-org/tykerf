@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.eonity-org/tykerf",
+  "title": "TYKERF Community Edition",
+  "description": "Change a website by pointing at it: AI edits one block at a time, you review and can undo.",
+  "websiteUrl": "https://eonity.org/tykerf/",
+  "repository": {
+    "url": "https://github.com/eonity-org/tykerf",
+    "source": "github"
+  },
+  "version": "1.0.2",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/eonity-org/tykerf/releases/download/v1.0.2/tykerf.mcpb",
+      "fileSha256": "835d74470ad1ce760a4e8f857e62c47270bbbed355e806931b3701577cf482ac",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
