@@ -1,0 +1,70 @@
+name: MCP Registry
+
+# Lists a published release in the official MCP Registry (registry.modelcontextprotocol.io), by hand: Actions ›
+# MCP Registry › Run workflow, with the release's tag. server.json says what is listed; the version, the address of
+# the release's tykerf.mcpb and its checksum are filled in here from the release itself.
+# "check" goes through everything but the publishing.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to list, such as v1.0.2
+        required: true
+      publish:
+        description: What to do
+        type: choice
+        options: [check, publish]
+        default: check
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # proves to the registry that this is eonity-org's repository; no secret is needed
+    env:
+      TAG: ${{ inputs.tag }}
+      MCP_PUBLISHER_VERSION: v1.8.63
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Fill in server.json from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a release tag: $TAG"; exit 1; }
+          gh release download "$TAG" --pattern tykerf.mcpb --dir release
+          version="$(unzip -p release/tykerf.mcpb manifest.json | jq -r .version)"
+          [ "v$version" = "$TAG" ] || { echo "tykerf.mcpb of $TAG says it is $version"; exit 1; }
+          sha="$(sha256sum release/tykerf.mcpb | cut -d' ' -f1)"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/tykerf.mcpb"
+          jq --arg v "$version" --arg u "$url" --arg s "$sha" \
+            '.version = $v | .packages[0].identifier = $u | .packages[0].fileSha256 = $s' server.json > filled.json
+          mv filled.json server.json
+          cat server.json
+
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Get the registry's publisher, checking its signature
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl --fail --location --silent --show-error --output "$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
+          tar xzf "$archive" mcp-publisher
+
+      - run: ./mcp-publisher validate
+
+      - name: Publish
+        if: inputs.publish == 'publish'
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
