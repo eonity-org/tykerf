@@ -10,9 +10,9 @@
 // The server starts with no folder open (--lazy): Cowork can't ask for one on install, so Claude opens one with
 // open_folder, the default when the person names none. Plan and checks: docs/plans/claude-plugin.md.
 //
-// The directory's rules for a local MCP server: it starts by running a file of the plugin with plain arguments (`node
-// ${CLAUDE_PLUGIN_ROOT}/...`), not through a shell; no node_modules (the code the plugin needs in its own files);
-// every package.json a plain object of the fields it lists.
+// The server starts with `node` directly, so it needs no `sh` (Windows). The directory's rules: a local MCP server only
+// from a Verified organization, started by a plain shell script (1.0.1's server/start.sh: bring it back to submit); no
+// node_modules (the code the plugin needs in its own files); every package.json a plain object of the fields it lists.
 
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
