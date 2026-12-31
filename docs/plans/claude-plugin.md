@@ -53,6 +53,9 @@ Anthropic's pages this plan follows:
 ## Meanwhile: TYKERF's own marketplace
 Until the directory lists it, and besides it, the repository is a marketplace, **eonity.org** (`.claude-plugin/marketplace.json` on the default branch), whose `tykerf` entry points to the `claude-plugin` branch. Claude Code: `/plugin marketplace add eonity-org/tykerf`, then `/plugin install tykerf@eonity.org`; Cowork: *Add marketplace*. `test/plugin.test.ts` keeps the entry's name and branch in step with the plugin and the release workflow.
 
+## Besides: the official MCP Registry
+Since 2026-12-31 the MCP server is also in the official MCP Registry, as `io.github.eonity-org/tykerf` (1.0.2), with the release's `tykerf.mcpb`. It is apart from Anthropic's directory and from the marketplace: it lists the server, not the plugin, and needs no Verified organization. A release does not update it: **run the *MCP Registry* workflow after each one** ([DEPLOY.md](../../DEPLOY.md), section 4, step 7).
+
 ## Kept as it is
 - `tykerf.mcpb` stays on each release for people who install the extension by hand in Claude Desktop.
 - The MCP server's tools don't change for the plugin; only how it's packaged and started.
