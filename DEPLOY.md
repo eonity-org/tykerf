@@ -152,7 +152,7 @@ The `screenshot` and `evaluate` tools need Chromium (`npx playwright install chr
 
 ## 4. Release a new version of TYKERF (maintainers)
 
-A release ships three things at once: the editor and CLI (people install them from the repository), the Claude Desktop extension (`tykerf.mcpb`), and the Claude plugin, which people get from TYKERF's own marketplace and, once it is listed, from Anthropic's directory.
+A release ships three things at once, and a fourth by hand (step 7, the official MCP Registry): the editor and CLI (people install them from the repository), the Claude Desktop extension (`tykerf.mcpb`), and the Claude plugin, which people get from TYKERF's own marketplace and, once it is listed, from Anthropic's directory.
 
 1. **Check.** `npm test && npm run typecheck`, and try the editor on `examples` (the sample site). If the notation changed, check that `docs/slicing-notation.md` matches.
 2. **Try the plugin** if the MCP tools, the skill or `plugin/` changed: `npm run build:plugin`, `claude plugin validate dist/plugin`, then a page with a screenshot in Claude Code (`claude --plugin-dir dist/plugin`) and in Cowork (*Customize → Plugins → Add → Upload plugin* with `dist/tykerf-plugin.zip`, a new local task).
@@ -172,6 +172,14 @@ A release ships three things at once: the editor and CLI (people install them fr
 
    The release workflow attaches `tykerf.mcpb` to the release and commits the built plugin to the `claude-plugin` branch.
 6. **Check what went out:** the release has `tykerf.mcpb`; the `claude-plugin` branch has a new commit, "TYKERF plugin v<version>", whose `.claude-plugin/plugin.json` says the new version; `claude plugin validate` passes on it (`git archive origin/claude-plugin | tar -x -C /tmp/plugin`).
+7. **List it in the official MCP Registry.** This one doesn't happen by itself: until it is done, the registry, and the directories that copy it, go on offering the version before. Run the *MCP Registry* workflow on the release's tag, first to check, then to publish:
+
+   ```bash
+   gh workflow run mcp-registry.yml --ref main -f tag=v<version> -f publish=check
+   gh workflow run mcp-registry.yml --ref main -f tag=v<version> -f publish=publish
+   ```
+
+   (Or *Actions › MCP Registry › Run workflow* on GitHub.) It takes the version, the address of `tykerf.mcpb` and its checksum from the release. `server.json` needs a change only when the title, the description (100 characters at most) or the website do; its name, `io.github.eonity-org/tykerf`, stays. A published version is public at once and is not to be taken back, so check first. Then look for it: `curl "https://registry.modelcontextprotocol.io/v0/servers?search=tykerf"` gives the new version with `"isLatest": true`.
 
 From there the plugin reaches people by itself: the marketplace points at the `claude-plugin` branch, and Anthropic's directory, once it lists TYKERF, picks up the new commit through its GitHub webhook, checks it, and publishes it (a version a reviewer holds waits in the developer portal at claude.ai/directory/manage).
 

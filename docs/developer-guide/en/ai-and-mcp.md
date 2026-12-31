@@ -162,7 +162,7 @@ Code the server imports must have no module-level side effects. Playwright is im
 
 ## The MCP Registry
 
-`server.json` is TYKERF's entry in the official MCP Registry (registry.modelcontextprotocol.io), as `io.github.eonity-org/tykerf`: its description (100 characters at most), its page, and the release's `tykerf.mcpb` as the package, so nothing goes to npm. The *MCP Registry* workflow lists a release there, only by hand: it takes the version, the address and the checksum from the release itself, checks them, and publishes when asked to. GitHub proves whose repository it is; there is no secret to keep.
+`server.json` is TYKERF's entry in the official MCP Registry (registry.modelcontextprotocol.io), as `io.github.eonity-org/tykerf`: its description (100 characters at most), its page, and the release's `tykerf.mcpb` as the package, so nothing goes to npm. The *MCP Registry* workflow lists a release there, only by hand: it takes the version, the address and the checksum from the release itself, checks them, and publishes when asked to. GitHub proves whose repository it is; there is no secret to keep. It is the last step of every release ([DEPLOY.md](../../../DEPLOY.md), section 4): the release workflow doesn't do it.
 
 ## Testing AI code without a model
 
