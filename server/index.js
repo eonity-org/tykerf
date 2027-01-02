@@ -41,6 +41,140 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
+// src/assets.ts
+var MAX_IMAGE_BYTES, ASSET_TYPES;
+var init_assets = __esm({
+  "src/assets.ts"() {
+    "use strict";
+    MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+    ASSET_TYPES = {
+      svg: "image/svg+xml",
+      png: "image/png",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      gif: "image/gif",
+      webp: "image/webp",
+      avif: "image/avif",
+      ico: "image/x-icon",
+      mp4: "video/mp4",
+      webm: "video/webm",
+      pdf: "application/pdf",
+      woff2: "font/woff2",
+      woff: "font/woff",
+      ttf: "font/ttf",
+      otf: "font/otf",
+      eot: "application/vnd.ms-fontobject",
+      css: "text/css",
+      txt: "text/plain"
+    };
+  }
+});
+
+// src/screenshot.ts
+var screenshot_exports = {};
+__export(screenshot_exports, {
+  closeScreenshots: () => closeScreenshots,
+  launchChromium: () => launchChromium,
+  openPage: () => openPage,
+  pageFiles: () => pageFiles,
+  screenshot: () => screenshot
+});
+async function launchChromium() {
+  let chromium;
+  try {
+    ({ chromium } = await import("./playwright-core/index.mjs"));
+  } catch {
+    throw new Error("screenshots and checks need Playwright, which is not installed here");
+  }
+  try {
+    return await chromium.launch();
+  } catch (e) {
+    if (/Executable doesn't exist/i.test(e.message)) throw new Error("screenshots and checks need Chromium: run `npx playwright install chromium` once, then ask again");
+    throw e;
+  }
+}
+async function closeScreenshots() {
+  if (browser) await (await browser.catch(() => null))?.close();
+  browser = null;
+}
+async function openPage(page, html, files) {
+  if (!files) {
+    await page.setContent(html, { waitUntil: "load" });
+    return;
+  }
+  await page.route(`${ORIGIN}/**`, (route) => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname);
+    if (path === files.base) return route.fulfill({ contentType: "text/html; charset=utf-8", body: html });
+    let bytes2 = null;
+    try {
+      bytes2 = files.read(path);
+    } catch {
+    }
+    if (!bytes2) return route.fulfill({ status: 404, body: "not found" });
+    return route.fulfill({ contentType: ASSET_TYPES[path.split(".").pop().toLowerCase()] ?? "application/octet-stream", body: Buffer.from(bytes2) });
+  });
+  await page.goto(ORIGIN + files.base, { waitUntil: "load" });
+}
+function pageFiles(ws) {
+  const base = ws.site ? "/page/" : "/";
+  return {
+    base,
+    read: (path) => {
+      if (path.startsWith(`${base}assets/`)) return ws.store.readBytes(path.slice(base.length));
+      if (path.startsWith("/assets/")) return ws.site?.asset?.(path.slice("/assets/".length)) ?? null;
+      return null;
+    }
+  };
+}
+async function screenshot(html, opts = {}) {
+  const width = opts.width ?? 1440, context = opts.context ?? 24, maxHeight = opts.maxHeight ?? 2e3;
+  const page = await (await getBrowser()).newPage({ viewport: { width, height: 900 } });
+  try {
+    await openPage(page, html, opts.files);
+    await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}" });
+    await page.evaluate(() => document.fonts.ready);
+    const docH = await page.evaluate(() => document.documentElement.scrollHeight);
+    let box = null;
+    let clip = { x: 0, y: 0, width, height: docH };
+    if (opts.id) {
+      box = await page.evaluate((id2) => {
+        const el = document.querySelector(`[data-sw="${CSS.escape(id2)}"]`);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        if (!r.width && !r.height) return { x: 0, y: 0, w: 0, h: 0 };
+        const f = document.createElement("div");
+        f.style.cssText = `position:absolute;left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;border:2px dashed #e11d48;pointer-events:none;z-index:2147483647`;
+        document.body.appendChild(f);
+        return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height };
+      }, opts.id);
+      if (!box) throw new Error(`no block "${opts.id}" on the page`);
+      if (!box.w && !box.h) throw new Error(`"${opts.id}" is hidden at ${width}px (a responsive rule hides it)`);
+      const x = Math.max(0, box.x - context), y = Math.max(0, box.y - context);
+      clip = { x, y, width: Math.min(width, box.x + box.w + context) - x, height: Math.min(docH, box.y + box.h + context) - y };
+    }
+    const total = Math.round(clip.height), from = Math.max(0, opts.from ?? 0);
+    if (from >= total) throw new Error(`the picture is ${total} px tall, so there is nothing from ${from} px on`);
+    clip.y += from;
+    clip.height -= from;
+    const cropped = clip.height > maxHeight;
+    clip.height = Math.min(clip.height, maxHeight);
+    const png = await page.screenshot({ clip, fullPage: true });
+    return { png, width, box, cropped, from, total };
+  } finally {
+    await page.close();
+  }
+}
+var browser, getBrowser, ORIGIN;
+var init_screenshot = __esm({
+  "src/screenshot.ts"() {
+    "use strict";
+    init_assets();
+    browser = null;
+    getBrowser = () => browser ??= launchChromium();
+    ORIGIN = "http://tykerf.page";
+  }
+});
+
 // node_modules/ajv/dist/compile/codegen/code.js
 var require_code = __commonJS({
   "node_modules/ajv/dist/compile/codegen/code.js"(exports) {
@@ -7260,140 +7394,6 @@ var require_dist = __commonJS({
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.default = formatsPlugin;
-  }
-});
-
-// src/assets.ts
-var MAX_IMAGE_BYTES, ASSET_TYPES;
-var init_assets = __esm({
-  "src/assets.ts"() {
-    "use strict";
-    MAX_IMAGE_BYTES = 15 * 1024 * 1024;
-    ASSET_TYPES = {
-      svg: "image/svg+xml",
-      png: "image/png",
-      jpg: "image/jpeg",
-      jpeg: "image/jpeg",
-      gif: "image/gif",
-      webp: "image/webp",
-      avif: "image/avif",
-      ico: "image/x-icon",
-      mp4: "video/mp4",
-      webm: "video/webm",
-      pdf: "application/pdf",
-      woff2: "font/woff2",
-      woff: "font/woff",
-      ttf: "font/ttf",
-      otf: "font/otf",
-      eot: "application/vnd.ms-fontobject",
-      css: "text/css",
-      txt: "text/plain"
-    };
-  }
-});
-
-// src/screenshot.ts
-var screenshot_exports = {};
-__export(screenshot_exports, {
-  closeScreenshots: () => closeScreenshots,
-  launchChromium: () => launchChromium,
-  openPage: () => openPage,
-  pageFiles: () => pageFiles,
-  screenshot: () => screenshot
-});
-async function launchChromium() {
-  let chromium;
-  try {
-    ({ chromium } = await import("./playwright-core/index.mjs"));
-  } catch {
-    throw new Error("screenshots and checks need Playwright, which is not installed here");
-  }
-  try {
-    return await chromium.launch();
-  } catch (e) {
-    if (/Executable doesn't exist/i.test(e.message)) throw new Error("screenshots and checks need Chromium: run `npx playwright install chromium` once, then ask again");
-    throw e;
-  }
-}
-async function closeScreenshots() {
-  if (browser) await (await browser.catch(() => null))?.close();
-  browser = null;
-}
-async function openPage(page, html, files) {
-  if (!files) {
-    await page.setContent(html, { waitUntil: "load" });
-    return;
-  }
-  await page.route(`${ORIGIN}/**`, (route) => {
-    const path = decodeURIComponent(new URL(route.request().url()).pathname);
-    if (path === files.base) return route.fulfill({ contentType: "text/html; charset=utf-8", body: html });
-    let bytes2 = null;
-    try {
-      bytes2 = files.read(path);
-    } catch {
-    }
-    if (!bytes2) return route.fulfill({ status: 404, body: "not found" });
-    return route.fulfill({ contentType: ASSET_TYPES[path.split(".").pop().toLowerCase()] ?? "application/octet-stream", body: Buffer.from(bytes2) });
-  });
-  await page.goto(ORIGIN + files.base, { waitUntil: "load" });
-}
-function pageFiles(ws) {
-  const base = ws.site ? "/page/" : "/";
-  return {
-    base,
-    read: (path) => {
-      if (path.startsWith(`${base}assets/`)) return ws.store.readBytes(path.slice(base.length));
-      if (path.startsWith("/assets/")) return ws.site?.asset?.(path.slice("/assets/".length)) ?? null;
-      return null;
-    }
-  };
-}
-async function screenshot(html, opts = {}) {
-  const width = opts.width ?? 1440, context = opts.context ?? 24, maxHeight = opts.maxHeight ?? 2e3;
-  const page = await (await getBrowser()).newPage({ viewport: { width, height: 900 } });
-  try {
-    await openPage(page, html, opts.files);
-    await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}" });
-    await page.evaluate(() => document.fonts.ready);
-    const docH = await page.evaluate(() => document.documentElement.scrollHeight);
-    let box = null;
-    let clip = { x: 0, y: 0, width, height: docH };
-    if (opts.id) {
-      box = await page.evaluate((id2) => {
-        const el = document.querySelector(`[data-sw="${CSS.escape(id2)}"]`);
-        if (!el) return null;
-        const r = el.getBoundingClientRect();
-        if (!r.width && !r.height) return { x: 0, y: 0, w: 0, h: 0 };
-        const f = document.createElement("div");
-        f.style.cssText = `position:absolute;left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;border:2px dashed #e11d48;pointer-events:none;z-index:2147483647`;
-        document.body.appendChild(f);
-        return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height };
-      }, opts.id);
-      if (!box) throw new Error(`no block "${opts.id}" on the page`);
-      if (!box.w && !box.h) throw new Error(`"${opts.id}" is hidden at ${width}px (a responsive rule hides it)`);
-      const x = Math.max(0, box.x - context), y = Math.max(0, box.y - context);
-      clip = { x, y, width: Math.min(width, box.x + box.w + context) - x, height: Math.min(docH, box.y + box.h + context) - y };
-    }
-    const total = Math.round(clip.height), from = Math.max(0, opts.from ?? 0);
-    if (from >= total) throw new Error(`the picture is ${total} px tall, so there is nothing from ${from} px on`);
-    clip.y += from;
-    clip.height -= from;
-    const cropped = clip.height > maxHeight;
-    clip.height = Math.min(clip.height, maxHeight);
-    const png = await page.screenshot({ clip, fullPage: true });
-    return { png, width, box, cropped, from, total };
-  } finally {
-    await page.close();
-  }
-}
-var browser, getBrowser, ORIGIN;
-var init_screenshot = __esm({
-  "src/screenshot.ts"() {
-    "use strict";
-    init_assets();
-    browser = null;
-    getBrowser = () => browser ??= launchChromium();
-    ORIGIN = "http://tykerf.page";
   }
 });
 
@@ -28905,6 +28905,9 @@ var StdioServerTransport = class {
   }
 };
 
+// src/mcp/server.ts
+init_screenshot();
+
 // src/site.ts
 import { cpSync, existsSync as existsSync3, mkdirSync as mkdirSync2, readFileSync as readFileSync3, readdirSync as readdirSync2, renameSync as renameSync2, rmSync as rmSync2, statSync as statSync2, writeFileSync as writeFileSync2 } from "node:fs";
 import { basename, dirname as dirname3, join as join4 } from "node:path";
@@ -39839,7 +39842,7 @@ function createTykerfServer(start, opts = {}) {
   let folderOpen = start !== null;
   let home = opts.home ? resolve3(opts.home) : null;
   const folders = opts.folders && !runScope ? opts.folders : null;
-  const server = new McpServer({ name: "tykerf", version: "1.0.2" }, {
+  const server = new McpServer({ name: "tykerf", version: "1.0.3" }, {
     instructions: `Edit a web page whose layout is a tree of boxes. A "row" places its children side by side (left to right); a "column" stacks them top to bottom; "wheel" is a pinwheel (top,right,bottom,left,center); "periphery" is a page frame (north,west,center,east,south; "_" = empty slot). Any box can have maxw (max width in px, centered) and minh (min height in px: taller than its content, never shorter). The tree is the base layout for every width; use add_rule for narrow screens (e.g. below=600: flip a row into a column, stack a periphery, change ratios, hide a box) instead of changing the base layout. If a request cannot be expressed with these tools, say so instead of experimenting on the page. When the user names a block, call focus on it first; edits outside a scope are refused. Boxes and containers may have a type (get_types): moves and code that break their placement or content rules are refused. Call get_layout first. Refer to nodes by name ("faq"), path ("page/row2/faq", "row2/2") or position ("#4.2"); use resolve to check a reference. Every edit is validated; replies list only the nodes that changed. Leaf content is HTML set with set_content; for a change to part of a box (a value, a sentence, one rule) use edit_content, which replaces only that text and is much quicker on long code. Call evaluate to check the result at 375/768/1440 px, and screenshot to look at it (colours, spacing, alignment, text that spills out): after changing how something looks, look at it at 1440 and 375 px and fix what is wrong. The page theme (colours, fonts, radius, spacing, content width) is a set of CSS variables that every box uses: read it with get_theme and change it with set_theme, which restyles the whole page. Only allowed when the scope is the whole page (or there is no scope); inside a smaller block, change that block's own code instead, or ask the user to select the page block. To link to a block on the page, use its element's id: #sw-<name> (the block "faq" is #sw-faq). Pictures are files in the page's assets/, written assets/<file> (no leading slash). You can't download pictures: draw one as SVG, or place one the user attached, with add_picture; when neither fits, say what picture is needed. Never make up a file name. For a new section (hero, features, FAQ, pricing, footer...), start from a ready-made component (list_components, use_component) and adapt its text and images, instead of writing the code from scratch. To make a page like another page of its site, use_page copies that page's blocks. ` + (folders ? `No folder is open at first: open_folder opens one (a site of pages, one of its pages, or an empty or new folder, which becomes a site). Without a path it opens the default folder, ${folders.defaultDir}; tell the person which folder you open, so they can name another first. ` : "") + ((opts.home || folders) && !opts.scope ? "A site is a folder of pages: list_pages shows them and which one is open, open_page switches the page every other tool works on, and new_page makes one. When there are several, say which page you are working on." : "")
   });
   const registerTool = server.registerTool.bind(server);
@@ -40603,6 +40606,7 @@ var flag = (name) => {
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : void 0;
 };
+process.stdin.once("end", () => void closeScreenshots());
 if (process.argv.includes("--lazy")) {
   if (process.env.TYKERF_DOTENV !== "off" && existsSync5(".env")) process.loadEnvFile(".env");
   const given = [flag("--dir"), process.env.TYKERF_DIR].map((v) => v?.trim()).find((v) => v && !v.startsWith("${"));
