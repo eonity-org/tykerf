@@ -7,6 +7,7 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { closeScreenshots } from '../screenshot.js';
 import { siteOf } from '../site.js';
 import { Workspace } from '../workspace.js';
 import { createTykerfServer, folderPath } from './tools.js';
@@ -15,6 +16,8 @@ const flag = (name: string) => {
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : undefined;
 };
+// the client has gone: the Chromium kept open for screenshots would keep this process alive without it
+process.stdin.once('end', () => void closeScreenshots());
 if (process.argv.includes('--lazy')) {
   // the Claude plugin: Cowork can't ask for a folder on install, so none is open until Claude opens one. Without a path it
   // opens the default: --dir when given, else TYKERF_DIR (the environment, or a .env in the folder the server starts
