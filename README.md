@@ -2,9 +2,13 @@
 
 # TYKERF Community Edition
 
-**TYKERF Community Edition** (TYKERF CE) is the free, open source edition of TYKERF (Apache-2.0): the page engine, the MCP server and the Claude plugin, with a working editor. **TYKERF**, Eonity's full edition, adds collections (news, products), languages, a WordPress import, site and design checks, and a new editor; a site made here opens there as it is. This edition gets fixes; new features go to TYKERF.
+**Change a website by pointing at it.**
 
-**Make complex web pages understandable and editable. Let AI change one clearly scoped block at a time.**
+TYKERF Community Edition is a free, open-source website editor and MCP server that works with Claude. Point at any part of a page and say what should change: the AI changes that part and nothing else, checks it at desktop and phone widths, and every step can be undone.
+
+**[See it work](https://eonity.org/tykerf/)** · [Quick start](#quick-start) · [Add it to Claude](docs/user-guide/en/claude-plugin.md) · [User guide](docs/user-guide/README.md)
+
+**TYKERF Community Edition** (TYKERF CE) is the free, open source edition of TYKERF (Apache-2.0): the page engine, the MCP server and the Claude plugin, with a working editor. **TYKERF**, Eonity's full edition, adds collections (news, products), languages, a WordPress import, site and design checks, and a new editor; a site made here opens there as it is. This edition gets fixes; new features go to TYKERF.
 
 TYKERF gives people and AI a shared language for building and changing web pages. A page in TYKERF is a **slicing tree**: the page is cut into rows and columns, and those into smaller ones, down to boxes that hold ordinary HTML. Every block has a name, so a person and an AI can point at the same thing. Every change is a named, validated move on the tree (add beside, make row, rename, resize…), so the layout can't be left broken, and every change can be undone.
 
