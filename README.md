@@ -76,6 +76,8 @@ The same moves, for any MCP client. For Claude Code and Cowork there is a plugin
 claude mcp add tykerf -- /path/to/tykerf/node_modules/.bin/tsx /path/to/tykerf/src/mcp/server.ts --dir /path/to/page
 ```
 
+On [TYKERF's page on Glama](https://glama.ai/mcp/servers/eonity-org/tykerf) you can browse the server's tools before installing it.
+
 Tools include `get_layout`, `split`, `wrap`, `flip`, `swap`, `move`, `set_ratios`, `set_content`, `edit_content`, `add_picture`, `rename`, `undo`, `redo`, `get_theme`, `set_theme`, `evaluate` (layout metrics at several widths), `screenshot`, `list_tasks` and `close_task` (the tasks left on the page), and, on a site, the kit's `list_kit`, `share_block` and `link_block`. Each call validates the tree and replies with only the lines that changed.
 
 ## Command line
