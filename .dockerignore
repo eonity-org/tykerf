@@ -1,0 +1,13 @@
+# only what the MCP server needs to run (see Dockerfile)
+.git
+.github
+.env
+.env.*
+**/node_modules
+dist
+docs
+examples
+plugin
+plugin-guide
+scripts
+test

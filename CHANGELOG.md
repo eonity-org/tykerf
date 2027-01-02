@@ -6,6 +6,11 @@
 
 # Changelog
 
+## 1.0.3 (2027-01-02): the MCP server ends with its client
+
+- **The MCP server ends when its client leaves, also after a screenshot.** The Chromium it keeps open for screenshots kept the server running after its client had closed the connection.
+- **The MCP server in a container.** A `Dockerfile` at the top of the repository builds it, with Chromium for the screenshots; the folder to work on is mounted at `/site`.
+
 ## 1.0.2 (2026-12-24): the Claude plugin starts with Node.js directly
 
 - **The Claude plugin starts its server with `node` directly**, without the `server/start.sh` script of 1.0.1, so it doesn't need `sh`, which Windows doesn't have. Nothing changes in what it does.
